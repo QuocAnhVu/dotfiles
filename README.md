@@ -24,7 +24,6 @@ home/                   the profiles: minimal.nix, full.nix, desktop.nix... (see
   alacritty/            terminal (themes/ holds the colour schemes)
   git/                  git config and global ignore (delta as pager, aliases)
   helix/                main editor
-  mise/                 global tool versions (Python, Node, Go, Lua)
   nvim/                 occasional editor (plugins come from home/full.nix)
   nushell/              interactive shell
   zsh/                  login shell: .zshenv (environment), .zshrc (interactive)
@@ -53,7 +52,7 @@ _lib.sh                 helpers for the scripts above
 | Role          | home-manager adds                                                      | system packages (`setup.sh`) add                     |
 | ------------- | ---------------------------------------------------------------------- | ---------------------------------------------------- |
 | `server`      | zsh/bash and helix configs, starship, git, ripgrep, fd, bat, mosh…      | nothing                                              |
-| `dev`         | `server` + CLI/TUI suite, zellij, nushell, mise, rustup, uv, language servers, cargo tools, direnv | compilers, cmake, meson, clangd, podman |
+| `dev`         | `server` + CLI/TUI suite, zellij, nushell, Node, pnpm, rustup, uv, language servers, cargo tools, direnv | compilers, cmake, meson, clangd, podman |
 | `desktop`     | `server` + zellij, nushell, Alacritty config, JetBrainsMono Nerd Font, distrobox, GNOME settings and extensions (`home/gnome.nix`) | podman, GNOME (if missing), RDP server, Firefox, Alacritty (Debian's) |
 | `workstation` | `dev` + `desktop` + Flatpak apps (`home/workstation.nix`) | KeePassXC, virt-manager, nvtop, Steam's udev rules, Mullvad, Google Chrome, NVIDIA driver and container toolkit |
 
@@ -119,7 +118,7 @@ only, name them: `./setup.sh dev home langs`. `./setup.sh` lists them:
 | `base`       | XDG directories, curl/git/ripgrep, automatic updates, firewalld (incoming: only allowed services) | all |
 | `packages`   | system packages (see the tables above)                               | all but server |
 | `home`       | installs Nix (asks for sudo), applies the home-manager profile       | all          |
-| `langs`      | mise tools (`.config/mise/config.toml`), pnpm, Rust stable; Alacritty on Debian | workstation, dev |
+| `langs`      | Rust stable; Alacritty on Debian | workstation, dev |
 | `theme`      | reapplies the theme the configs select (`./theme.sh --current`)      | workstation, desktop |
 | `extensions` | installs the GNOME extensions `home/gnome.nix` enables               | workstation, desktop |
 | `ssh`        | client key; a hardened sshd with the keys in `.ssh/authorized_keys`  | all (no sshd on the workstation) |
@@ -242,9 +241,12 @@ goes in files git ignores (`~/.local/state/dotfiles/theme` and a `current`
 theme file per program), so machines with different themes pull cleanly.
 Without them, the configs fall back to everforest.
 
-**Language versions**: mise manages Python, Node, Go and Lua. Global versions
-are in `.config/mise/config.toml` (`mise use -g node@lts` edits it in the repo;
-commit the change), per-project ones in a `mise.toml`. rustup manages Rust.
+**Language versions**: Node and pnpm come from Nix (`home/full.nix`); Node is
+pinned to an LTS major (`nodejs_26`), so the next one waits until you change
+it. pnpm switches to the version in a project's `packageManager`. uv manages
+Python, including its versions (`.python-version`); rustup manages Rust
+(`rust-toolchain.toml`). A project that needs another Node, or anything else,
+gets a Nix dev shell (below).
 
 **Per-project Nix dev shells (direnv)**: put `use flake` in a project's
 `.envrc` next to its `flake.nix`, run `direnv allow` once, and its dev shell
@@ -316,7 +318,7 @@ machine won't have it.
 ## Updating
 
 Run `update` (`bin/update`) now and then. It updates, in order: system
-packages, Flatpak apps, cargo installs (`cargo install-update -a`), mise tools,
+packages, Flatpak apps, cargo installs (`cargo install-update -a`),
 Rust, these dotfiles (`git pull --ff-only`), and the Nix packages
 (`nix flake update`, then a switch to the role `setup.sh` applied). Then it
 shows what changed and whether a reboot is needed. A failed step doesn't stop
@@ -340,13 +342,10 @@ What updates on its own, and what waits for `update`:
 | NVIDIA driver, container toolkit (Debian) | no                                        | `update --drivers`        |
 | Flatpak apps             | weekly (nix-flatpak)                                       | `update`                  |
 | GNOME extensions         | GNOME Shell                                                |                           |
-| Nix packages, mise tools, Rust, cargo installs | no                                   | `update`                  |
+| Nix packages, Rust, cargo installs | no                                               | `update`                  |
 | These dotfiles           | config files are live links: `git pull`                    | `update` pulls and switches |
 | GTK themes, icons, cursor | no                                                        | `./theme.sh -u <theme>`   |
 | Nix itself               | no                                                         | `sudo -i nix upgrade-nix`; check first that it stays upstream Nix (the installer's `/etc/nix/nix.conf` points upgrades at a Determinate Systems URL) |
-
-mise upgrades within the versions `.config/mise/config.toml` allows; commit it
-if you change them.
 
 Old home-manager generations older than 30 days are deleted weekly
 (`nix.gc` in `home/common.nix`); `nix-collect-garbage -d` frees space now.

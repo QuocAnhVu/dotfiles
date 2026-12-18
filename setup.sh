@@ -13,7 +13,7 @@
 #     base        XDG directories, curl/git, automatic updates, firewall
 #     packages    system packages (apt/dnf and vendor repos)
 #     home        Nix and the home-manager profile $USER@<role>
-#     langs       mise tools, pnpm, Rust (and Alacritty on Debian, through cargo)
+#     langs       Rust (and Alacritty on Debian, through cargo)
 #     theme       reapply the theme selected in the configs (./theme.sh)
 #     extensions  install the GNOME extensions enabled in home/gnome.nix
 #     ssh         client key; a hardened sshd (not on the workstation)
@@ -453,16 +453,9 @@ function step_home() {
 # --- langs ------------------------------------------------------------------
 
 function step_langs() {
-    if ! (( $+commands[mise] && $+commands[rustup] )); then
-        message 'mise or rustup not found: run the home step first.'; exit 1
+    if ! (( $+commands[rustup] )); then
+        message 'rustup not found: run the home step first.'; exit 1
     fi
-
-    context 'Tools from ~/.config/mise/config.toml'
-    # Prebuilt binaries by default, so no compiler or -dev packages are needed
-    run mise install
-
-    context 'pnpm (through Node corepack)'
-    run mise exec -- corepack enable pnpm
 
     context 'Rust stable toolchain'
     if rustc --version > /dev/null 2>&1; then

@@ -1,5 +1,5 @@
 # Headless dev environments: the full CLI/TUI suite and language servers.
-# Toolchains stay with mise (python, node, go) and rustup (rust), installed here.
+# Toolchains: Node and pnpm from Nix, Python through uv, Rust through rustup.
 { config, pkgs, lib, link, ... }:
 {
   imports = [ ./minimal.nix ./terminal.nix ];
@@ -45,10 +45,13 @@
     cargo-update # `cargo install-update -a` updates what's installed with cargo
     cargo-watch
 
-    # Toolchain managers
-    mise
+    # Toolchains. Node is pinned to an LTS major: moving to the next one is a
+    # choice, not a side effect of `nix flake update`. pnpm switches itself to
+    # the version a project's package.json names (packageManager).
+    nodejs_26
+    pnpm
     rustup
-    uv
+    uv # Python versions too (`uv python install`, .python-version)
 
     # Nix: language server and formatter (helix and nvim use them for .nix files)
     nixd
@@ -76,13 +79,15 @@
   home.sessionVariables = with config.xdg; {
     CARGO_HOME = "${dataHome}/cargo";
     GOPATH = "${dataHome}/go";
+    NPM_CONFIG_PREFIX = "${dataHome}/npm"; # `npm i -g`: Node's own prefix is in the read-only Nix store
     PNPM_HOME = "${dataHome}/pnpm";
     RUSTUP_HOME = "${dataHome}/rustup";
   };
-  # Tools installed outside Nix (cargo install, pnpm add -g, go install)
+  # Tools installed outside Nix (cargo install, pnpm add -g, npm i -g, go install)
   home.sessionPath = with config.xdg; [
     "${dataHome}/cargo/bin"
     "${dataHome}/pnpm"
+    "${dataHome}/npm/bin"
     "${dataHome}/go/bin"
   ];
 
@@ -124,6 +129,4 @@
     enable = true;
     nix-direnv.enable = true;
   };
-
-  xdg.configFile."mise".source = link ".config/mise";
 }

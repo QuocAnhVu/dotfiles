@@ -1,6 +1,6 @@
 #! /usr/bin/zsh
 # Update everything that doesn't update itself: system packages, Flatpak apps,
-# cargo installs, mise tools, Rust, the dotfiles themselves (git pull), and the
+# cargo installs, Rust, the dotfiles themselves (git pull), and the
 # Nix packages (flake inputs). Shows what changed in the Nix profile.
 #
 # flake.lock: each run starts from the committed one (its own last update is
@@ -84,14 +84,6 @@ section 'System packages' system_packages
 # --- User-level tools
 (( $+commands[flatpak] )) && section 'Flatpak apps' run flatpak update -y
 (( $+commands[cargo-install-update] )) && section 'cargo installs' run cargo install-update -a
-# corepack puts pnpm inside one Node install, so a new Node comes without it:
-# enable it again, and reshim so mise sees the binaries corepack added
-function mise_tools() {
-    run mise upgrade || return 1
-    run mise exec -- corepack enable pnpm || return 1
-    run mise reshim
-}
-(( $+commands[mise] )) && section 'mise tools' mise_tools
 (( $+commands[rustup] )) && section 'Rust' run rustup update
 
 # --- Dotfiles: this machine's last flake.lock update is reset (nix_packages
